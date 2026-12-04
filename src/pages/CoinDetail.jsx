@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getCoin, getCoinChart } from "../api/coingecko.js";
-import { fetchCoinInsight } from "../api/insights.js";
+import { getCoin } from "../api/coingecko.js";
 import { useCurrency } from "../context/CurrencyContext.jsx";
 import { useWatchlist } from "../context/WatchlistContext.jsx";
 import { usePortfolio } from "../context/PortfolioContext.jsx";
-import PriceChart from "../components/PriceChart.jsx";
-import AiInsight from "../components/AiInsight.jsx";
+import CandleChart from "../components/CandleChart.jsx";
 import { Spinner, ErrorMessage } from "../components/Status.jsx";
 import { formatPrice, formatCompact, formatPercent, formatNumber } from "../utils/format.js";
 
 const RANGES = [
   { label: "24h", days: 1 },
   { label: "7d", days: 7 },
+  { label: "14d", days: 14 },
   { label: "30d", days: 30 },
   { label: "90d", days: 90 },
   { label: "1y", days: 365 },
@@ -42,10 +41,8 @@ export default function CoinDetail() {
   const { has: inPortfolio, setHolding, remove } = usePortfolio();
 
   const [coin, setCoin] = useState(null);
-  const [chart, setChart] = useState(null);
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
-  const [chartLoading, setChartLoading] = useState(false);
   const [error, setError] = useState(null);
   const [amount, setAmount] = useState("");
 
@@ -70,18 +67,6 @@ export default function CoinDetail() {
       alive = false;
     };
   }, [id]);
-
-  useEffect(() => {
-    let alive = true;
-    setChartLoading(true);
-    getCoinChart(id, { currency, days })
-      .then((data) => alive && setChart(data.prices))
-      .catch(() => alive && setChart(null))
-      .finally(() => alive && setChartLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [id, currency, days]);
 
   if (loading) return <Spinner label="Loading coin…" />;
   if (error) return <ErrorMessage message={error} onRetry={loadCoin} />;
@@ -147,7 +132,7 @@ export default function CoinDetail() {
         </div>
         <button
           className={"btn btn--star" + (watched ? " btn--star-on" : "")}
-          onClick={() => toggle(coin.id)}
+          onClick={() => toggle(portfolioCoin)}
           aria-pressed={watched}
         >
           {watched ? "★ Watching" : "☆ Add to watchlist"}
@@ -222,11 +207,7 @@ export default function CoinDetail() {
         ))}
       </div>
 
-      {chartLoading ? (
-        <Spinner label="Loading chart…" />
-      ) : (
-        <PriceChart data={chart} currency={currency} days={days} />
-      )}
+      <CandleChart id={coin.id} currency={currency} days={days} />
 
       <section className="stats-grid">
         <Stat label="Market Cap" value={formatCompact(md.market_cap?.[currency], currency)} />
@@ -257,11 +238,6 @@ export default function CoinDetail() {
         />
       </section>
 
-      <AiInsight
-        title={`AI Insight — ${coin.name}`}
-        cta="Explain this coin"
-        trigger={() => fetchCoinInsight(id)}
-      />
 
       {supplyPct != null && (
         <section className="supply">

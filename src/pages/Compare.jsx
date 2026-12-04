@@ -5,6 +5,7 @@ import { useCurrency } from "../context/CurrencyContext.jsx";
 import { useDebounce } from "../hooks/useDebounce.js";
 import { formatPrice, formatCompact, formatPercent, classNames } from "../utils/format.js";
 import Sparkline from "../components/Sparkline.jsx";
+import CompareChart from "../components/CompareChart.jsx";
 import { Spinner, ErrorMessage, EmptyState } from "../components/Status.jsx";
 
 const MAX_COINS = 4;
@@ -118,6 +119,8 @@ export default function Compare() {
       {!loading && !error && ordered.length === 0 && (
         <EmptyState title="No coins selected" hint="Search above to add coins to compare." />
       )}
+
+      {!loading && !error && ordered.length > 1 && <CompareChart coins={ordered} />}
 
       {!loading && !error && ordered.length > 0 && (
         <div className="table-wrap">

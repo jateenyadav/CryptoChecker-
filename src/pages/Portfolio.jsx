@@ -6,12 +6,14 @@ import { usePortfolio } from "../context/PortfolioContext.jsx";
 import { useDebounce } from "../hooks/useDebounce.js";
 import { formatPrice, formatPercent, classNames } from "../utils/format.js";
 import { Spinner, ErrorMessage, EmptyState } from "../components/Status.jsx";
-import AiInsight from "../components/AiInsight.jsx";
-import { fetchPortfolioInsight } from "../api/insights.js";
+import PortfolioCheckup from "../components/PortfolioCheckup.jsx";
+import { AccountsSoonNote } from "../components/Account.jsx";
+import { useAccount } from "../hooks/useAccount.js";
 
 export default function Portfolio() {
   const { currency } = useCurrency();
   const { holdings, ids, setHolding, remove, clear, count } = usePortfolio();
+  const { dbOn, signedIn } = useAccount();
 
   const [prices, setPrices] = useState({});
   const [loading, setLoading] = useState(false);
@@ -105,7 +107,7 @@ export default function Portfolio() {
         <div>
           <h1 className="page-title">Portfolio</h1>
           <p className="page-sub">
-            Track your holdings and live value. Synced to your account via the API.
+            {signedIn ? "Your holdings and their live value, saved in your account." : "Your holdings and their live value, saved in this browser."}
           </p>
         </div>
         {count > 0 && (
@@ -123,6 +125,7 @@ export default function Portfolio() {
         )}
       </header>
 
+      {!dbOn && <AccountsSoonNote />}
       <CoinPicker onAdd={setHolding} existing={holdings} />
 
       {count === 0 ? (
@@ -154,11 +157,7 @@ export default function Portfolio() {
             </div>
           </section>
 
-          <AiInsight
-            title="AI Portfolio Insight"
-            cta="Analyse my portfolio"
-            trigger={() => fetchPortfolioInsight(currency)}
-          />
+          <PortfolioCheckup />
 
           {loading && <Spinner label="Loading prices…" />}
           {error && !loading && <ErrorMessage message={error} onRetry={loadPrices} />}

@@ -3,8 +3,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { Spinner } from "./components/Status.jsx";
+import GuestSync from "./components/GuestSync.jsx";
 
-// Code-split routes so the heavy charting page (recharts) loads on demand.
+// Code-split routes so each page (and the charting library) loads on demand.
 const Home = lazy(() => import("./pages/Home.jsx"));
 const Watchlist = lazy(() => import("./pages/Watchlist.jsx"));
 const Portfolio = lazy(() => import("./pages/Portfolio.jsx"));
@@ -18,6 +19,7 @@ const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 export default function App() {
   return (
     <>
+      <GuestSync />
       <Navbar />
       <main className="container main">
         <ErrorBoundary>
@@ -44,7 +46,11 @@ export default function App() {
             <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
               CoinGecko
             </a>
-            . Built with React + Vite.
+            . Charts by{" "}
+            <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noreferrer">
+              TradingView Lightweight Charts
+            </a>
+            . Not financial advice.
           </p>
         </div>
       </footer>

@@ -1,95 +1,29 @@
 /**
- * Alerts are now persisted server-side (Django + PostgreSQL) via RTK Query.
- * This compatibility layer preserves the previous hook API:
- *   { alerts, add, remove, reset, clearTriggered, count, pendingCount,
- *     triggeredCount, permission, requestPermission }
- *
- * Desktop-notification permission remains a browser concern and stays local.
- * Server alert rows expose `triggered_at`; we surface it as `triggeredAt` and
- * keep a `coinId` field so existing components render unchanged.
+ * Price alerts live on the server (they need an account): a scheduled function checks them every
+ * 15 minutes and sends Web Push when VAPID keys are configured. Hook API:
+ * { alerts, add, remove, rearm, clearTriggered, count, triggeredCount, available }.
  */
-import { useCallback, useMemo, useState } from "react";
-import {
-  useGetAlertsQuery,
-  useAddAlertMutation,
-  useRemoveAlertMutation,
-} from "../store/api.js";
-
-export function AlertsProvider({ children }) {
-  return children;
-}
+import { useCallback, useMemo } from "react";
+import { useAccount } from "../hooks/useAccount.js";
+import { useGetAlertsQuery, useAddAlertMutation, useRemoveAlertMutation, useRearmAlertMutation } from "../store/api.js";
 
 export function useAlerts() {
-  const { data = [] } = useGetAlertsQuery();
-  const [addAlertMut] = useAddAlertMutation();
+  const { signedIn } = useAccount();
+  const { data } = useGetAlertsQuery(undefined, { skip: !signedIn, pollingInterval: signedIn ? 5 * 60000 : 0 });
+  const [addAlertMut, addState] = useAddAlertMutation();
   const [removeAlertMut] = useRemoveAlertMutation();
-  const [permission, setPermission] = useState(
-    typeof Notification !== "undefined" ? Notification.permission : "unsupported"
-  );
-
-  const alerts = useMemo(
-    () =>
-      data.map((a) => ({
-        id: a.id,
-        coinId: a.coin.coingecko_id,
-        name: a.coin.name,
-        symbol: a.coin.symbol,
-        image: a.coin.image,
-        direction: a.direction,
-        target: Number(a.target),
-        currency: a.currency,
-        createdAt: a.created_at,
-        triggeredAt: a.triggered_at,
-      })),
-    [data]
-  );
-
-  const requestPermission = useCallback(async () => {
-    if (typeof Notification === "undefined") return "unsupported";
-    try {
-      const result = await Notification.requestPermission();
-      setPermission(result);
-      return result;
-    } catch {
-      return "denied";
-    }
-  }, []);
+  const [rearmMut] = useRearmAlertMutation();
+  const alerts = useMemo(() => (signedIn ? data?.alerts ?? [] : []), [signedIn, data]);
 
   const add = useCallback(
-    (coin, direction, target) => {
-      const numeric = Number(target);
-      if (!coin?.id || !numeric || numeric <= 0) return;
-      addAlertMut({
-        coin: { id: coin.id, symbol: coin.symbol, name: coin.name, image: coin.image },
-        direction: direction === "below" ? "below" : "above",
-        target: numeric,
-        currency: coin.currency || "usd",
-      });
-    },
+    (coin, direction, target, currency) =>
+      addAlertMut({ coin: { id: coin.id, symbol: coin.symbol, name: coin.name, image: coin.image || "" }, direction: direction === "below" ? "below" : "above", target: Number(target), currency: currency || "usd" }).unwrap(),
     [addAlertMut]
   );
-
   const remove = useCallback((id) => removeAlertMut(id), [removeAlertMut]);
-
-  const clearTriggered = useCallback(() => {
-    alerts.filter((a) => a.triggeredAt).forEach((a) => removeAlertMut(a.id));
-  }, [alerts, removeAlertMut]);
-
-  // Server owns trigger state; resetting a single alert isn't supported server-side.
-  const reset = useCallback(() => {}, []);
-
+  const rearm = useCallback((id) => rearmMut(id), [rearmMut]);
+  const clearTriggered = useCallback(() => alerts.filter((a) => a.triggeredAt).forEach((a) => removeAlertMut(a.id)), [alerts, removeAlertMut]);
   const triggeredCount = alerts.filter((a) => a.triggeredAt).length;
 
-  return {
-    alerts,
-    add,
-    remove,
-    reset,
-    clearTriggered,
-    count: alerts.length,
-    pendingCount: alerts.filter((a) => !a.triggeredAt).length,
-    triggeredCount,
-    permission,
-    requestPermission,
-  };
+  return { alerts, add, adding: addState.isLoading, remove, rearm, clearTriggered, count: alerts.length, triggeredCount, available: signedIn };
 }

@@ -7,8 +7,8 @@ import MarketStats from "../components/MarketStats.jsx";
 import Trending from "../components/Trending.jsx";
 import TopMovers from "../components/TopMovers.jsx";
 import { Spinner, ErrorMessage, EmptyState } from "../components/Status.jsx";
-import AiInsight from "../components/AiInsight.jsx";
-import { fetchMarketInsight } from "../api/insights.js";
+import Hero from "../components/Hero.jsx";
+import AskPanel from "../components/AskPanel.jsx";
 import { downloadCoinsCsv } from "../utils/csv.js";
 
 const PER_PAGE = 50;
@@ -95,13 +95,10 @@ export default function Home() {
 
   return (
     <>
+      <Hero />
       <MarketStats />
-      <AiInsight
-        title="AI Market Insight"
-        cta="Summarise the market"
-        trigger={fetchMarketInsight}
-      />
       <Trending />
+      <AskPanel />
       {!loading && !error && coins.length > 0 && <TopMovers coins={coins} />}
 
       <div className="toolbar">

@@ -7,6 +7,7 @@ import { usePortfolio } from "../context/PortfolioContext.jsx";
 import { useAlerts } from "../context/AlertsContext.jsx";
 import { SUPPORTED_CURRENCIES } from "../api/coingecko.js";
 import SearchPalette from "./SearchPalette.jsx";
+import { AccountMenu } from "./Account.jsx";
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
@@ -101,6 +102,7 @@ export default function Navbar() {
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
+          <AccountMenu />
         </div>
       </div>
 

@@ -2,36 +2,28 @@ import { configureStore } from "@reduxjs/toolkit";
 import { api } from "./api.js";
 import themeReducer, { selectTheme } from "./themeSlice.js";
 import currencyReducer, { selectCurrency } from "./currencySlice.js";
+import guestReducer, { GUEST_KEY } from "./guestSlice.js";
 
-/**
- * Side-effect middleware: mirror theme/currency into localStorage and reflect
- * the theme on <html data-theme> so styling stays in sync — the same behaviour
- * the old Context providers had, now centralised in the store.
- */
+/** Mirror theme / currency / guest lists into localStorage and the theme onto <html data-theme>. */
 const persistMiddleware = (storeApi) => (next) => (action) => {
   const result = next(action);
-  if (action.type?.startsWith("theme/")) {
-    const theme = selectTheme(storeApi.getState());
-    localStorage.setItem("cryptochecker:theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-  }
-  if (action.type?.startsWith("currency/")) {
-    localStorage.setItem("cryptochecker:currency", selectCurrency(storeApi.getState()));
+  const state = storeApi.getState();
+  try {
+    if (action.type?.startsWith("theme/")) {
+      localStorage.setItem("cryptochecker:theme", selectTheme(state));
+      document.documentElement.setAttribute("data-theme", selectTheme(state));
+    }
+    if (action.type?.startsWith("currency/")) localStorage.setItem("cryptochecker:currency", selectCurrency(state));
+    if (action.type?.startsWith("guest/")) localStorage.setItem(GUEST_KEY, JSON.stringify(state.guest));
+  } catch {
+    /* storage blocked (private mode): the app still works for this visit */
   }
   return result;
 };
 
 export const store = configureStore({
-  reducer: {
-    theme: themeReducer,
-    currency: currencyReducer,
-    [api.reducerPath]: api.reducer,
-  },
-  middleware: (getDefault) =>
-    getDefault().concat(api.middleware, persistMiddleware),
+  reducer: { theme: themeReducer, currency: currencyReducer, guest: guestReducer, [api.reducerPath]: api.reducer },
+  middleware: (getDefault) => getDefault().concat(api.middleware, persistMiddleware),
 });
 
-// Apply the initial theme on load.
-if (typeof document !== "undefined") {
-  document.documentElement.setAttribute("data-theme", selectTheme(store.getState()));
-}
+if (typeof document !== "undefined") document.documentElement.setAttribute("data-theme", selectTheme(store.getState()));

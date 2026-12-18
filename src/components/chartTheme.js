@@ -2,24 +2,25 @@ import { useSelector } from "react-redux";
 import { selectTheme } from "../store/themeSlice.js";
 
 /**
- * Chart colours. Categorical slots and the up/down pair come from a validated colour-blind-safe palette
- * (checked with the dataviz validator: CVD ΔE ≥ 9 between neighbours, light and dark steps chosen separately).
- * Up/down is never colour alone: the tooltip and table also show ▲/▼ and the sign.
+ * Chart colours. Categorical slots come from a validated colour-blind-safe palette (CVD dE >= 9 between
+ * neighbours). Up/down follow the app's mint/coral pair, which differ in hue and lightness, and are never
+ * colour alone: the tooltip and table also show the arrow and sign. Neutrals match the Paper / Ink themes.
  */
 export const PALETTE = {
-  light: { series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"], up: "#1baf7a", down: "#eb6834", text: "#52606d", grid: "#e8edf3", surface: "#ffffff", cross: "#94a3b8" },
-  dark: { series: ["#3987e5", "#d95926", "#199e70", "#c98500"], up: "#199e70", down: "#d95926", text: "#a7b1c2", grid: "#1f2a3c", surface: "#121a2b", cross: "#64748b" },
+  light: { series: ["#1a4be0", "#d9622b", "#067a4f", "#a86a00"], up: "#067a4f", down: "#c8312b", text: "#5c5f66", grid: "#ececea", surface: "#ffffff", cross: "#8a8d93" },
+  dark: { series: ["#5d86ff", "#ff8a4c", "#3be39b", "#e0a43a"], up: "#3be39b", down: "#ff6b5e", text: "#9097a3", grid: "#1a1d25", surface: "#0e1015", cross: "#5b6270" },
 };
 
-export function useChartColors() {
+/** tone "ink" forces the dark palette, for charts sitting on an ink band in either theme. */
+export function useChartColors(tone) {
   const theme = useSelector(selectTheme);
-  return PALETTE[theme === "dark" ? "dark" : "light"];
+  return PALETTE[tone === "ink" || theme === "dark" ? "dark" : "light"];
 }
 
 export function baseOptions(c) {
   return {
     autoSize: true,
-    layout: { background: { color: "transparent" }, textColor: c.text, fontFamily: "Inter, system-ui, sans-serif", attributionLogo: true },
+    layout: { background: { color: "transparent" }, textColor: c.text, fontFamily: "'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace", attributionLogo: true },
     grid: { vertLines: { visible: false }, horzLines: { color: c.grid } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },

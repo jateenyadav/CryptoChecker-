@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getMarkets } from "../api/coingecko.js";
+import { getMarkets, getGlobal } from "../api/coingecko.js";
 import { useCurrency } from "../context/CurrencyContext.jsx";
 import { useDebounce } from "../hooks/useDebounce.js";
-import CoinTable from "../components/CoinTable.jsx";
-import MarketStats from "../components/MarketStats.jsx";
-import Trending from "../components/Trending.jsx";
-import TopMovers from "../components/TopMovers.jsx";
-import { Spinner, ErrorMessage, EmptyState } from "../components/Status.jsx";
-import Hero from "../components/Hero.jsx";
-import AskPanel from "../components/AskPanel.jsx";
-import { downloadCoinsCsv } from "../utils/csv.js";
+import HeroStage from "../components/hero/HeroStage.jsx";
+import MarketCapMoment from "../components/home/MarketCapMoment.jsx";
+import BiggestMoves from "../components/home/BiggestMoves.jsx";
+import TopTenRail from "../components/home/TopTenRail.jsx";
+import AskBand from "../components/home/AskBand.jsx";
+import MarketsSection from "../components/home/MarketsSection.jsx";
 
 const PER_PAGE = 50;
 const REFRESH_MS = 60_000;
@@ -26,6 +24,11 @@ export default function Home() {
   const debouncedQuery = useDebounce(query, 250);
   const [sort, setSort] = useState({ key: "market_cap", dir: "desc" });
 
+  // The first page of coins feeds the scene, the moves and the rail, so paging the table leaves them be.
+  const [lead, setLead] = useState([]);
+  const [global, setGlobal] = useState(null);
+  const announced = useRef(false);
+
   const aliveRef = useRef(true);
 
   const load = useCallback(
@@ -35,11 +38,20 @@ export default function Home() {
       getMarkets({ currency, page, perPage: PER_PAGE })
         .then((data) => {
           if (!aliveRef.current) return;
-          setCoins(Array.isArray(data) ? data : []);
+          const list = Array.isArray(data) ? data : [];
+          setCoins(list);
+          if (page === 1) setLead(list);
           setUpdatedAt(Date.now());
         })
         .catch((err) => aliveRef.current && setError(err.message))
-        .finally(() => aliveRef.current && setLoading(false));
+        .finally(() => {
+          if (aliveRef.current) setLoading(false);
+          // Tell the preloader the first answer is in (data or error), so it can lift.
+          if (!announced.current) {
+            announced.current = true;
+            window.dispatchEvent(new Event("cc:data-ready"));
+          }
+        });
     },
     [currency, page]
   );
@@ -57,6 +69,17 @@ export default function Home() {
     const id = setInterval(() => load(true), REFRESH_MS);
     return () => clearInterval(id);
   }, [load]);
+
+  // Market totals, fetched once per visit (the same one call the old stats strip made).
+  useEffect(() => {
+    let alive = true;
+    getGlobal()
+      .then((g) => alive && setGlobal(g?.data ?? null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const handleSort = useCallback((key) => {
     setSort((prev) => {
@@ -94,79 +117,29 @@ export default function Home() {
   }, [coins, debouncedQuery, sort]);
 
   return (
-    <>
-      <Hero />
-      <MarketStats />
-      <Trending />
-      <AskPanel />
-      {!loading && !error && coins.length > 0 && <TopMovers coins={coins} />}
-
-      <div className="toolbar">
-        <div className="search">
-          <span className="search__icon" aria-hidden="true">🔎</span>
-          <input
-            type="search"
-            className="search__input"
-            placeholder="Search by name or symbol…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search coins"
-          />
-        </div>
-        <div className="toolbar__actions">
-          <button
-            className="btn btn--ghost"
-            onClick={() => downloadCoinsCsv(visibleCoins, currency)}
-            disabled={loading || visibleCoins.length === 0}
-            aria-label="Export current view to CSV"
-          >
-            ⬇ Export CSV
-          </button>
-          <div className="pager" role="navigation" aria-label="Pagination">
-          <button
-            className="btn btn--ghost"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || loading}
-          >
-            ← Prev
-          </button>
-          <span className="pager__label">Page {page}</span>
-          <button
-            className="btn btn--ghost"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={loading || coins.length < PER_PAGE}
-          >
-            Next →
-          </button>
-          </div>
-        </div>
-      </div>
-
-      {updatedAt && (
-        <div className="updated-bar">
-          <span className="updated-bar__dot" aria-hidden="true" />
-          <span>
-            Updated {new Date(updatedAt).toLocaleTimeString()} · auto-refreshes every minute
-          </span>
-          <button
-            className="link-btn"
-            onClick={() => load(true)}
-            disabled={loading}
-            aria-label="Refresh now"
-          >
-            Refresh now
-          </button>
-        </div>
-      )}
-
-      {loading && <Spinner label="Loading market data…" />}
-      {error && !loading && <ErrorMessage message={error} onRetry={load} />}
-      {!loading && !error && visibleCoins.length === 0 && (
-        <EmptyState title="No coins match your search" hint="Try a different name or symbol." />
-      )}
-      {!loading && !error && visibleCoins.length > 0 && (
-        <CoinTable coins={visibleCoins} sort={sort} onSort={handleSort} />
-      )}
-    </>
+    <div className="home">
+      <HeroStage coins={lead} global={global} />
+      <MarketCapMoment global={global} />
+      {lead.length > 0 && <BiggestMoves coins={lead} />}
+      {lead.length > 0 && <TopTenRail coins={lead} />}
+      <AskBand />
+      <MarketsSection
+        coins={visibleCoins}
+        rawCount={coins.length}
+        perPage={PER_PAGE}
+        loading={loading}
+        error={error}
+        query={query}
+        onQuery={setQuery}
+        sort={sort}
+        onSort={handleSort}
+        page={page}
+        onPage={setPage}
+        updatedAt={updatedAt}
+        onRefresh={() => load(true)}
+        onRetry={() => load()}
+        currency={currency}
+      />
+    </div>
   );
 }

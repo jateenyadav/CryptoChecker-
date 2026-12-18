@@ -9,10 +9,9 @@ function getInitialTheme() {
   } catch {
     /* localStorage unavailable (SSR/test) */
   }
-  const prefersDark =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  return prefersDark ? "dark" : "light";
+  // "Paper" (light) is the house look: dense numbers read best dark-on-white, and the hero, the
+  // market-cap moment and the footer are ink bands in both themes. "Ink" (dark) is one click away.
+  return "light";
 }
 
 const themeSlice = createSlice({

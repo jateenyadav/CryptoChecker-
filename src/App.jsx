@@ -1,9 +1,15 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
-import Navbar from "./components/Navbar.jsx";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import SiteNav from "./components/layout/SiteNav.jsx";
+import SiteFooter from "./components/layout/SiteFooter.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { Spinner } from "./components/Status.jsx";
 import GuestSync from "./components/GuestSync.jsx";
+import MotionLayer from "./components/motion/MotionLayer.jsx";
+import SmoothScroll from "./components/motion/SmoothScroll.jsx";
+import Preloader from "./components/motion/Preloader.jsx";
+import PageTransition from "./components/motion/PageTransition.jsx";
+import Cursor from "./components/motion/Cursor.jsx";
 
 // Code-split routes so each page (and the charting library) loads on demand.
 const Home = lazy(() => import("./pages/Home.jsx"));
@@ -17,13 +23,22 @@ const CoinDetail = lazy(() => import("./pages/CoinDetail.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 
 export default function App() {
+  const { pathname } = useLocation();
+  // The market and coin pages are full-bleed stages; the tool pages keep a centred column.
+  const stage = pathname === "/" || pathname.startsWith("/coin/");
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <GuestSync />
-      <Navbar />
-      <main className="container main">
+      <SmoothScroll />
+      <MotionLayer />
+      <Cursor />
+      <Preloader />
+      <PageTransition />
+      <SiteNav />
+      <main id="main" tabIndex={-1} className={stage ? "main main--stage" : "container main main--page"}>
         <ErrorBoundary>
-          <Suspense fallback={<Spinner label="Loading…" />}>
+          <Suspense fallback={<div className="route-wait"><Spinner label="Loading…" /></div>}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/watchlist" element={<Watchlist />} />
@@ -39,21 +54,7 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <footer className="footer">
-        <div className="container">
-          <p>
-            Data by{" "}
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-              CoinGecko
-            </a>
-            . Charts by{" "}
-            <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noreferrer">
-              TradingView Lightweight Charts
-            </a>
-            . Not financial advice.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

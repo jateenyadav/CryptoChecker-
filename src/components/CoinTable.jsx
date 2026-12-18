@@ -7,11 +7,12 @@ const COLUMNS = [
   { key: "price_change_percentage_1h_in_currency", label: "1h", sortable: true, num: true },
   { key: "price_change_percentage_24h_in_currency", label: "24h", sortable: true, num: true },
   { key: "price_change_percentage_7d_in_currency", label: "7d", sortable: true, num: true },
-  { key: "market_cap", label: "Market Cap", sortable: true, num: true, hideSm: true },
+  { key: "market_cap", label: "Market cap", sortable: true, num: true, hideSm: true },
   { key: "spark", label: "Last 7d", sortable: false, hideSm: true },
 ];
 
 export default function CoinTable({ coins, sort, onSort }) {
+
   function ariaSort(key) {
     if (sort?.key !== key) return "none";
     return sort.dir === "asc" ? "ascending" : "descending";
@@ -38,7 +39,7 @@ export default function CoinTable({ coins, sort, onSort }) {
                   >
                     {col.label}
                     {sort?.key === col.key && (
-                      <span aria-hidden="true">{sort.dir === "asc" ? " ▲" : " ▼"}</span>
+                      <span className="th-sort__dir" aria-hidden="true">{sort.dir === "asc" ? "▲" : "▼"}</span>
                     )}
                   </button>
                 ) : (

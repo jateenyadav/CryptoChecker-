@@ -6,12 +6,12 @@ import { baseOptions, placeTooltip, useChartColors } from "./chartTheme.js";
 import { Spinner, ErrorMessage } from "./Status.jsx";
 
 /** Candlestick chart (TradingView lightweight-charts) with a hover tooltip showing open/high/low/close. */
-export default function CandleChart({ id, currency, days, height = 340, compact = false }) {
+export default function CandleChart({ id, currency, days, height = 340, compact = false, tone }) {
   const box = useRef(null);
   const tip = useRef(null);
   const chartRef = useRef(null);
   const seriesRef = useRef(null);
-  const colors = useChartColors();
+  const colors = useChartColors(tone);
   const [state, setState] = useState({ status: "loading", data: [] });
   const [reload, setReload] = useState(0);
 

@@ -6,11 +6,11 @@ import { useWatchlist } from "../context/WatchlistContext.jsx";
 import { useCurrency } from "../context/CurrencyContext.jsx";
 import { formatPrice, formatCompact, formatPercent } from "../utils/format.js";
 
-function PercentCell({ value }) {
-  if (value == null) return <td className="num muted">—</td>;
+function PercentCell({ value, className = "" }) {
+  if (value == null) return <td className={`num muted ${className}`}>—</td>;
   const up = value >= 0;
   return (
-    <td className={`num ${up ? "up" : "down"}`}>
+    <td className={`num ${up ? "up" : "down"} ${className}`}>
       <span className="pct">
         <span className="pct__arrow" aria-hidden="true">{up ? "▲" : "▼"}</span>
         {formatPercent(value)}
@@ -40,7 +40,7 @@ export default function CoinRow({ coin, rank }) {
           {watched ? "★" : "☆"}
         </button>
       </td>
-      <td className="num muted">{rank ?? coin.market_cap_rank ?? "—"}</td>
+      <td className="num muted coin-row__rank">{rank ?? coin.market_cap_rank ?? "—"}</td>
       <td className="coin-row__name">
         <Link to={`/coin/${coin.id}`} className="coin-link" data-label={coin.name}>
           <CoinMark src={coin.image} symbol={coin.symbol} id={coin.id} size={28} />
@@ -53,11 +53,11 @@ export default function CoinRow({ coin, rank }) {
       <td className="num coin-row__price">
         <RollingNumber value={coin.current_price} resetKey={currency} format={(n) => formatPrice(n, currency)} />
       </td>
-      <PercentCell value={coin.price_change_percentage_1h_in_currency} />
-      <PercentCell value={coin.price_change_percentage_24h_in_currency} />
-      <PercentCell value={coin.price_change_percentage_7d_in_currency} />
+      <PercentCell value={coin.price_change_percentage_1h_in_currency} className="coin-row__1h hide-md" />
+      <PercentCell value={coin.price_change_percentage_24h_in_currency} className="coin-row__24h" />
+      <PercentCell value={coin.price_change_percentage_7d_in_currency} className="coin-row__7d" />
       <td className="num hide-sm">{formatCompact(coin.market_cap, currency)}</td>
-      <td className="coin-row__spark hide-sm">
+      <td className="coin-row__spark hide-sm hide-md">
         <Sparkline data={coin.sparkline_in_7d?.price} width={128} height={40} label={`${coin.name}, 7 day price trend`} />
       </td>
     </tr>

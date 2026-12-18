@@ -116,7 +116,7 @@ export default function Portfolio() {
               ↻ Refresh
             </button>
             <button className="btn btn--ghost" onClick={exportCsv}>
-              ⭳ Export CSV
+              ↓ Export CSV
             </button>
             <button className="btn btn--ghost" onClick={clear}>
               Clear all
@@ -164,7 +164,7 @@ export default function Portfolio() {
 
           {!loading && !error && (
             <div className="table-wrap">
-              <table className="coin-table">
+              <table className="coin-table portfolio-table">
                 <thead>
                   <tr>
                     <th>Coin</th>
@@ -214,14 +214,14 @@ function PortfolioRow({ row, currency, total, onUpdate, onRemove }) {
 
   return (
     <tr>
-      <td>
+      <td className="portfolio-table__coin">
         <Link to={`/coin/${row.id}`} className="coin-cell">
           {row.image && <img src={row.image} alt="" className="coin-cell__img" width={24} height={24} />}
           <span className="coin-cell__name">{row.name}</span>
           <span className="coin-cell__symbol">{row.symbol?.toUpperCase()}</span>
         </Link>
       </td>
-      <td className="num">
+      <td className="num" data-label="Holdings">
         {editing ? (
           <input
             type="number"
@@ -246,18 +246,18 @@ function PortfolioRow({ row, currency, total, onUpdate, onRemove }) {
           </button>
         )}
       </td>
-      <td className="num">{formatPrice(row.price, currency)}</td>
-      <td className={classNames("num", (row.change ?? 0) >= 0 ? "is-up" : "is-down")}>
+      <td className="num" data-label="Price">{formatPrice(row.price, currency)}</td>
+      <td className={classNames("num", (row.change ?? 0) >= 0 ? "is-up" : "is-down")} data-label="24h">
         {formatPercent(row.change)}
       </td>
-      <td className="num">{formatPrice(row.value, currency)}</td>
-      <td className="num">
+      <td className="num" data-label="Value">{formatPrice(row.value, currency)}</td>
+      <td className="num" data-label="Allocation">
         <div className="alloc">
           <div className="alloc__bar" style={{ width: `${Math.min(100, allocation)}%` }} />
           <span className="alloc__label">{allocation.toFixed(1)}%</span>
         </div>
       </td>
-      <td className="num">
+      <td className="num portfolio-table__remove">
         <button className="btn-icon" onClick={onRemove} title="Remove" aria-label={`Remove ${row.name}`}>
           ✕
         </button>
